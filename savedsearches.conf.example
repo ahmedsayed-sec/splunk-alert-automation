@@ -1,0 +1,38 @@
+# Example alerts for savedsearches.conf. Copy into your app's local/ folder and adapt.
+# Index names and thresholds must be tuned for your environment.
+
+[Alert - Brute force from single source]
+search = index=wineventlog EventCode=4625 \
+| stats count dc(Account_Name) AS accounts by src_ip \
+| where count >= 10
+enableSched = 1
+cron_schedule = */10 * * * *
+dispatch.earliest_time = -15m
+dispatch.latest_time = now
+counttype = number of events
+relation = greater than
+quantity = 0
+# Noise control: do not re-alert for the same source for an hour
+alert.suppress = 1
+alert.suppress.fields = src_ip
+alert.suppress.period = 1h
+alert.severity = 4
+alert.track = 1
+action.webhook = 1
+action.webhook.param.url = https://soar.example.internal/hook/splunk
+action.email = 0
+
+[Alert - Audit log cleared]
+search = index=wineventlog (EventCode=1102 OR EventCode=104) \
+| table _time host Subject_Account_Name
+enableSched = 1
+cron_schedule = */5 * * * *
+dispatch.earliest_time = -6m
+dispatch.latest_time = now
+counttype = number of events
+relation = greater than
+quantity = 0
+alert.severity = 5
+alert.track = 1
+action.webhook = 1
+action.webhook.param.url = https://soar.example.internal/hook/splunk
